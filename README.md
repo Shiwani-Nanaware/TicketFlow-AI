@@ -714,14 +714,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - **React** - Frontend framework
 - **Tailwind CSS** - Utility-first CSS
 
-## 📞 Support
-
-For questions or issues:
-
-- **GitHub Issues**: [Create an issue](https://github.com/jayshinde0/TicketFlow-AI/issues)
-- **Email**: jayshinde0@example.com
-- **Documentation**: See [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) and [SETUP_GUIDE.md](SETUP_GUIDE.md)
-
 ## 🗺️ Roadmap
 
 - [ ] Multi-language support (i18n)
@@ -737,6 +729,6 @@ For questions or issues:
 
 ---
 
-**Built with ❤️ by Jay Shinde**
+**Built with ❤️ by Shiwani Nanaware**
 
 ⭐ Star this repo if you find it helpful!
