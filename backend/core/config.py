@@ -4,9 +4,10 @@ Uses pydantic-settings BaseSettings for automatic env variable binding.
 """
 
 from pydantic_settings import BaseSettings
-from pydantic import Field
-from typing import Dict, List
+from pydantic import Field, field_validator
+from typing import Dict, List, Union
 import os
+import json
 
 
 class Settings(BaseSettings):
@@ -14,7 +15,19 @@ class Settings(BaseSettings):
     APP_NAME: str = "TicketFlow AI"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = Field(default=False, env="DEBUG")
-    CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:5173"]
+    CORS_ORIGINS: Union[List[str], str] = ["http://localhost:3000", "http://localhost:5173"]
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+        """Parse CORS_ORIGINS whether it arrives as a JSON array string or a list."""
+        if isinstance(v, str):
+            v = v.strip()
+            if v.startswith("["):
+                return json.loads(v)
+            # comma-separated fallback
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v
 
     # ─── MongoDB ───────────────────────────────────────────────────────
     MONGODB_URL: str = Field(default="mongodb://localhost:27017", env="MONGODB_URL")
@@ -42,23 +55,45 @@ class Settings(BaseSettings):
     UPSTASH_REDIS_REST_TOKEN: str = Field(default="", env="UPSTASH_REDIS_REST_TOKEN")
 
     # ─── LLM Provider ─────────────────────────────────────────────────
-    # "ollama" for local dev, "qwen" for production
-    LLM_PROVIDER: str = Field(default="ollama", env="LLM_PROVIDER")
+    # "auto"     → use cerebras if CEREBRAS_API_KEY is set, else ollama (default)
+    # "cerebras" → Cerebras Inference API (fast, cloud)
+    # "ollama"   → local Ollama (dev)
+    # "qwen"     → Qwen / DashScope (production alternative)
+    LLM_PROVIDER: str = Field(default="auto", env="LLM_PROVIDER")
 
-    # ─── Ollama (local dev) ───────────────────────────────────────────
+    # ─── Cerebras (preferred cloud provider) ─────────────────────────
+    CEREBRAS_API_KEY: str = Field(default="", env="CEREBRAS_API_KEY")
+    CEREBRAS_MODEL: str = Field(default="llama-3.3-70b", env="CEREBRAS_MODEL")
+
+    # ─── Ollama (local dev fallback) ─────────────────────────────────
     OLLAMA_URL: str = Field(default="http://localhost:11434", env="OLLAMA_URL")
     OLLAMA_MODEL: str = Field(default="mistral-nemo", env="OLLAMA_MODEL")
-    # OLLAMA_MODEL: str = Field(default="qwen2.5-coder:7b", env="OLLAMA_MODEL")
     OLLAMA_TEMPERATURE: float = 0.3
     OLLAMA_MAX_TOKENS: int = 250
 
-    # ─── Qwen (production) ────────────────────────────────────────────
+    # ─── Qwen (production alternative) ───────────────────────────────
     QWEN_API_KEY: str = Field(default="", env="QWEN_API_KEY")
     QWEN_MODEL: str = Field(default="qwen-plus", env="QWEN_MODEL")
     QWEN_API_BASE: str = Field(
         default="https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
         env="QWEN_API_BASE",
     )
+
+    @property
+    def resolved_llm_provider(self) -> str:
+        """
+        Resolve the effective LLM provider name.
+
+        "auto" logic:
+          - If CEREBRAS_API_KEY is set  → "cerebras"
+          - Else                        → "ollama"
+
+        Explicit values ("cerebras", "ollama", "qwen") are returned as-is.
+        """
+        provider = self.LLM_PROVIDER.lower().strip()
+        if provider == "auto":
+            return "cerebras" if self.CEREBRAS_API_KEY else "ollama"
+        return provider
 
     # ─── ChromaDB ─────────────────────────────────────────────────────
     CHROMA_HOST: str = Field(default="localhost", env="CHROMA_HOST")
@@ -67,8 +102,8 @@ class Settings(BaseSettings):
     CHROMA_ARTICLES_COLLECTION: str = "knowledge_articles"
 
     # ─── ML / AI Thresholds ───────────────────────────────────────────
-    CONFIDENCE_HIGH_THRESHOLD: float = 0.85  # >= this → AUTO_RESOLVE
-    CONFIDENCE_LOW_THRESHOLD: float = 0.60  # >= this → SUGGEST_TO_AGENT
+    CONFIDENCE_HIGH_THRESHOLD: float = 0.70  # >= this → AUTO_RESOLVE
+    CONFIDENCE_LOW_THRESHOLD: float = 0.45  # >= this → SUGGEST_TO_AGENT
     SLA_BREACH_THRESHOLD: float = 0.75  # SLA override trigger
     HALLUCINATION_SIM_THRESHOLD: float = 0.55  # min cosine sim for LLM response
     FEEDBACK_RETRAIN_THRESHOLD: int = 200  # feedback count before retraining

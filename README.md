@@ -729,6 +729,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-**Built with ❤️ by Shiwani Nanaware**
+**Built with ❤️ by Jay Shinde**
 
 ⭐ Star this repo if you find it helpful!

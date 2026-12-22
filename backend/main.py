@@ -23,6 +23,7 @@ from core.database import db_manager as database_manager, create_indexes
 async def lifespan(app: FastAPI):
     """Startup and shutdown lifecycle."""
     logger.info("═══ TicketFlow AI Backend Starting ═══")
+    logger.info(f"🌐 CORS allowed origins: {settings.CORS_ORIGINS}")
 
     # 1. Connect MongoDB
     await database_manager.connect()
@@ -30,11 +31,15 @@ async def lifespan(app: FastAPI):
     logger.info("MongoDB connected and indexes created.")
 
     # 2. Display LLM Provider Configuration
-    if settings.LLM_PROVIDER.lower() == "ollama":
+    resolved = settings.resolved_llm_provider
+    if resolved == "cerebras":
+        logger.info(f"🤖 LLM provider: Cerebras (cloud)")
+        logger.info(f"📦 Cerebras model: {settings.CEREBRAS_MODEL}")
+    elif resolved == "ollama":
         logger.info(f"🤖 LLM provider: Ollama (local)")
         logger.info(f"📦 Ollama model: {settings.OLLAMA_MODEL}")
         logger.info(f"🔗 Ollama URL: {settings.OLLAMA_URL}")
-    elif settings.LLM_PROVIDER.lower() == "qwen":
+    elif resolved == "qwen":
         logger.info(f"🤖 LLM provider: Qwen (cloud)")
         logger.info(f"📦 Qwen model: {settings.QWEN_MODEL}")
         logger.info(f"🔗 Qwen API: {settings.QWEN_API_BASE}")
@@ -125,6 +130,16 @@ async def check_sla_warnings():
             created_at = t.get("created_at")
             if not created_at:
                 continue
+
+            # MongoDB may return created_at as a string — parse it to datetime
+            if isinstance(created_at, str):
+                try:
+                    created_at = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+                except ValueError:
+                    continue
+            # Ensure timezone-aware
+            if created_at.tzinfo is None:
+                created_at = created_at.replace(tzinfo=timezone.utc)
 
             sla_info = sla_service.get_sla_info(category, priority, created_at)
             mins_left = sla_info["minutes_remaining"]
