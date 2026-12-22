@@ -211,7 +211,7 @@ ollama pull mistral-nemo
 ### 1. Clone Repository
 
 ```bash
-git clone https://github.com/jayshinde0/TicketFlow-AI.git
+git clone https://github.com/Shiwani-Nanaware/TicketFlow-AI
 cd TicketFlow-AI
 ```
 
@@ -729,6 +729,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-**Built with ❤️ by Jay Shinde**
+**Built with ❤️ by Shiwani**
 
 ⭐ Star this repo if you find it helpful!
